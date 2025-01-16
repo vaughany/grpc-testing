@@ -3,6 +3,8 @@ package interceptor
 import (
 	"context"
 	"fmt"
+	"log"
+	"time"
 
 	"example.com/proto"
 )
@@ -15,4 +17,16 @@ func (s Service) SayHello(ctx context.Context, request *proto.SayHelloRequest) (
 	return &proto.SayHelloResponse{
 		Message: fmt.Sprintf("Hello: %s", request.GetName()),
 	}, nil
+}
+
+func (s Service) LongRunning(ctx context.Context, req *proto.LongRunningRequest) (*proto.LongRunningResponse, error) {
+	select {
+	case <-time.Tick(time.Second * 5):
+		log.Println("finshed waiting, not end request successfully")
+	case <-ctx.Done():
+		log.Println("context cancelled")
+		return nil, ctx.Err()
+	}
+
+	return &proto.LongRunningResponse{}, nil
 }
