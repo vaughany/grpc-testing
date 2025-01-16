@@ -7,6 +7,10 @@ import (
 	"time"
 
 	"example.com/proto"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 )
 
 type Service struct {
@@ -14,6 +18,29 @@ type Service struct {
 }
 
 func (s Service) SayHello(ctx context.Context, request *proto.SayHelloRequest) (*proto.SayHelloResponse, error) {
+	start := time.Now()
+
+	md, ok := metadata.FromIncomingContext((ctx))
+	if !ok || len(md["x-request-id"]) == 0 {
+		return nil, status.Error(codes.InvalidArgument, "mising request-id")
+	}
+
+	requestID := md[`x-request-id`][0]
+
+	log.Printf("request id: %s", requestID)
+
+	header := metadata.New(map[string]string{"request-start-timestamp": start.String()})
+	err := grpc.SendHeader(ctx, header)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to send header")
+	}
+
+	trailer := metadata.New(map[string]string{"request-end-timestamp": time.Now().String()})
+	err = grpc.SetTrailer(ctx, trailer)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to send trailer")
+	}
+
 	return &proto.SayHelloResponse{
 		Message: fmt.Sprintf("Hello: %s", request.GetName()),
 	}, nil
