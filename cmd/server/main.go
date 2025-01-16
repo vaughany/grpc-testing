@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net"
+	"time"
 
 	"example.com/internal/interceptor"
 	"example.com/proto"
@@ -12,7 +13,18 @@ import (
 
 func main() {
 
-	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(
+	grpcServer := grpc.NewServer(grpc.ChainUnaryInterceptor(
+		func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+			start := time.Now()
+
+			resp, err = handler(ctx, req)
+
+			duration := time.Since((start))
+
+			log.Printf("request %s took %s", info.FullMethod, duration)
+
+			return resp, err
+		},
 		func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
 			log.Printf("request received on server: %s", info.FullMethod)
 
