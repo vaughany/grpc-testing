@@ -1,40 +1,30 @@
 package main
 
 import (
-	"context"
 	"log"
 	"net"
-	"time"
+	"os"
 
+	"example.com/internal/auth"
 	"example.com/internal/interceptor"
 	"example.com/proto"
 	"google.golang.org/grpc"
 )
 
 func main() {
+	jwtSecret, ok := os.LookupEnv("JWT_SECRET")
+	if !ok {
+		log.Fatal("JWT_SECRET env var missing")
+	}
 
-	grpcServer := grpc.NewServer(grpc.ChainUnaryInterceptor(
-		func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
-			start := time.Now()
+	authService, err := auth.NewService(jwtSecret)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-			resp, err = handler(ctx, req)
+	middleware, err := interceptor.NewMiddleware(authService)
 
-			duration := time.Since((start))
-
-			log.Printf("request %s took %s", info.FullMethod, duration)
-
-			return resp, err
-		},
-		func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
-			log.Printf("request received on server: %s", info.FullMethod)
-
-			resp, err = handler(ctx, req)
-
-			log.Printf("sending response: %s", info.FullMethod)
-
-			return resp, err
-		},
-	))
+	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(middleware.UnaryAuthMiddleware))
 
 	interceptorService := interceptor.Service{}
 

@@ -57,3 +57,14 @@ func (s Service) LongRunning(ctx context.Context, req *proto.LongRunningRequest)
 
 	return &proto.LongRunningResponse{}, nil
 }
+
+func (s Service) Protected(ctx context.Context, req *proto.ProtectedRequest) (*proto.ProtectedResponse, error) {
+	userID, ok := ctx.Value(userIDCtxKey).(string)
+	if !ok {
+		return nil, status.Error(codes.FailedPrecondition, "user id missing")
+	}
+
+	return &proto.ProtectedResponse{
+		UserId: userID,
+	}, nil
+}

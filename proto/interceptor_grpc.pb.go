@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	InterceptorService_SayHello_FullMethodName    = "/interceptor.InterceptorService/SayHello"
 	InterceptorService_LongRunning_FullMethodName = "/interceptor.InterceptorService/LongRunning"
+	InterceptorService_Protected_FullMethodName   = "/interceptor.InterceptorService/Protected"
 )
 
 // InterceptorServiceClient is the client API for InterceptorService service.
@@ -29,6 +30,7 @@ const (
 type InterceptorServiceClient interface {
 	SayHello(ctx context.Context, in *SayHelloRequest, opts ...grpc.CallOption) (*SayHelloResponse, error)
 	LongRunning(ctx context.Context, in *LongRunningRequest, opts ...grpc.CallOption) (*LongRunningResponse, error)
+	Protected(ctx context.Context, in *ProtectedRequest, opts ...grpc.CallOption) (*ProtectedResponse, error)
 }
 
 type interceptorServiceClient struct {
@@ -59,12 +61,23 @@ func (c *interceptorServiceClient) LongRunning(ctx context.Context, in *LongRunn
 	return out, nil
 }
 
+func (c *interceptorServiceClient) Protected(ctx context.Context, in *ProtectedRequest, opts ...grpc.CallOption) (*ProtectedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProtectedResponse)
+	err := c.cc.Invoke(ctx, InterceptorService_Protected_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // InterceptorServiceServer is the server API for InterceptorService service.
 // All implementations must embed UnimplementedInterceptorServiceServer
 // for forward compatibility.
 type InterceptorServiceServer interface {
 	SayHello(context.Context, *SayHelloRequest) (*SayHelloResponse, error)
 	LongRunning(context.Context, *LongRunningRequest) (*LongRunningResponse, error)
+	Protected(context.Context, *ProtectedRequest) (*ProtectedResponse, error)
 	mustEmbedUnimplementedInterceptorServiceServer()
 }
 
@@ -80,6 +93,9 @@ func (UnimplementedInterceptorServiceServer) SayHello(context.Context, *SayHello
 }
 func (UnimplementedInterceptorServiceServer) LongRunning(context.Context, *LongRunningRequest) (*LongRunningResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method LongRunning not implemented")
+}
+func (UnimplementedInterceptorServiceServer) Protected(context.Context, *ProtectedRequest) (*ProtectedResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Protected not implemented")
 }
 func (UnimplementedInterceptorServiceServer) mustEmbedUnimplementedInterceptorServiceServer() {}
 func (UnimplementedInterceptorServiceServer) testEmbeddedByValue()                            {}
@@ -138,6 +154,24 @@ func _InterceptorService_LongRunning_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InterceptorService_Protected_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProtectedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InterceptorServiceServer).Protected(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InterceptorService_Protected_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InterceptorServiceServer).Protected(ctx, req.(*ProtectedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // InterceptorService_ServiceDesc is the grpc.ServiceDesc for InterceptorService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +186,10 @@ var InterceptorService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "LongRunning",
 			Handler:    _InterceptorService_LongRunning_Handler,
+		},
+		{
+			MethodName: "Protected",
+			Handler:    _InterceptorService_Protected_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
